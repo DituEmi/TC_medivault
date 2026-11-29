@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ro" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediVault Offline — Istoricul tău medical, criptat și mereu la îndemână | Medisync Systems</title>
+  <meta name="description" content="MediVault Offline (MV-01): stick USB cu criptare hardware AES-256 pentru documentele tale medicale. Fără cloud, fără abonamente, fără internet. Plată unică de 150 RON.">
+  <meta name="theme-color" content="#1E3A8A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 8 13v17c0 15 10 26 24 30 14-4 24-15 24-30V13Z' fill='%231E3A8A'/%3E%3Crect x='22' y='29' width='20' height='15' rx='3' fill='%23E8492A'/%3E%3Cpath d='M26 29v-4a6 6 0 0 1 12 0v4' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+
+  <!-- Fonturi: Montserrat (titluri) + Inter (corp), cu subset latin-ext pentru diacritice -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap&subset=latin-ext" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#F1F5F9',
+            card: '#F8FAFC',
+            line: '#CBD5E1',
+            ink: '#0A0E17',
+            body: '#334155',
+            royal: { DEFAULT: '#1E3A8A', dark: '#172554' },
+            accent: { DEFAULT: '#E8492A', dark: '#C9381C' }
+          },
+          fontFamily: {
+            display: ['Montserrat', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 1px 2px rgba(10,14,23,.04), 0 8px 24px -8px rgba(30,58,138,.12)',
+            lift: '0 2px 4px rgba(10,14,23,.05), 0 20px 40px -12px rgba(30,58,138,.25)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { -webkit-font-smoothing: antialiased; }
+    .view { animation: viewIn .45s cubic-bezier(.2,.7,.2,1); }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .float { animation: float 6s ease-in-out infinite; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .led { animation: pulse 2.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+    .grid-bg {
+      background-image: linear-gradient(rgba(30,58,138,.07) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(30,58,138,.07) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+      -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+    }
+    .field {
+      width: 100%; border-radius: .75rem; border: 1px solid #CBD5E1; background: #FFFFFF;
+      padding: .75rem 1rem; color: #0A0E17; font-size: .95rem; transition: border-color .15s, box-shadow .15s;
+    }
+    .field::placeholder { color: #94A3B8; }
+    .field:focus { outline: none; border-color: #1E3A8A; box-shadow: 0 0 0 4px rgba(30,58,138,.12); }
+    .field.invalid { border-color: #E8492A; box-shadow: 0 0 0 4px rgba(232,73,42,.12); }
+    .err { display: none; color: #C9381C; font-size: .8rem; margin-top: .35rem; }
+    .err.show { display: block; }
+    .qty-option:has(input:checked), .pay-option:has(input:checked) {
+      border-color: #1E3A8A; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(30,58,138,.12);
+    }
+    .qty-option:has(input:checked) .radio-dot, .pay-option:has(input:checked) .radio-dot {
+      border-color: #1E3A8A; box-shadow: inset 0 0 0 4px #FFFFFF; background: #1E3A8A;
+    }
+    .toast-in { animation: toastIn .35s cubic-bezier(.2,.8,.2,1); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+    .modal-in { animation: modalIn .3s cubic-bezier(.2,.8,.2,1); }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+      svg:not([width]) { max-width: 100%; }
+    svg[class*="w-4"]:not([width]){width:1rem;height:1rem} svg[class*="w-5"]:not([width]){width:1.25rem;height:1.25rem} svg[class*="w-6"]:not([width]){width:1.5rem;height:1.5rem}
+  </style>
+</head>
+
+<body class="bg-base font-sans text-body">
+
+  <a href="#continut" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-royal focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">Sari la conținut</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header class="fixed inset-x-0 top-0 z-50 bg-base/95 backdrop-blur-md border-b border-line/70">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center justify-between" aria-label="Navigare principală">
+      <a href="#acasa" data-nav="acasa" class="flex items-center gap-2.5 group" aria-label="Medisync Systems — Acasă">
+        <svg width="36" height="36" class="w-9 h-9 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 4 8 13v17c0 15 10 26 24 30 14-4 24-15 24-30V13Z" fill="#1E3A8A"/>
+          <path d="M32 9.5 13 16.6V30c0 12 7.8 20.8 19 24.3V9.5Z" fill="#172554" opacity=".35"/>
+          <rect x="22" y="29" width="20" height="15" rx="3" fill="#E8492A"/>
+          <path d="M26 29v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="36" r="2.2" fill="#fff"/>
+        </svg>
+        <span class="leading-none">
+          <span class="block font-display font-extrabold text-[1.15rem] tracking-tight text-royal">Medisync<span class="text-accent">.</span></span>
+          <span class="block font-display font-semibold text-[.62rem] tracking-[.22em] uppercase text-body/80 mt-0.5">Systems</span>
+        </span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-1">
+        <a href="#acasa" data-nav="acasa" class="nav-link px-4 py-2 rounded-lg text-[.95rem] font-medium text-body hover:text-royal hover:bg-white/70 transition">Acasă</a>
+        <a href="#despre" data-nav="despre" class="nav-link px-4 py-2 rounded-lg text-[.95rem] font-medium text-body hover:text-royal hover:bg-white/70 transition">Despre companie &amp; produs</a>
+        <a href="#comanda" data-nav="comanda" class="ml-3 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold text-[.95rem] shadow-soft transition">
+          Comandă acum
+          <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64l-3.22-3.22a.75.75 0 1 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 1 1-1.06-1.06l3.22-3.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+        </a>
+      </div>
+
+      <button id="menuBtn" class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border border-line bg-white/70 text-ink" aria-label="Deschide meniul" aria-expanded="false" aria-controls="mobileMenu">
+        <svg id="menuIconOpen" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg id="menuIconClose" class="w-6 h-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </nav>
+
+    <div id="mobileMenu" class="md:hidden hidden border-t border-line/70 bg-base/98">
+      <div class="px-4 py-4 flex flex-col gap-1">
+        <a href="#acasa" data-nav="acasa" class="nav-link px-4 py-3 rounded-lg font-medium text-body hover:bg-white">Acasă</a>
+        <a href="#despre" data-nav="despre" class="nav-link px-4 py-3 rounded-lg font-medium text-body hover:bg-white">Despre companie &amp; produs</a>
+        <a href="#comanda" data-nav="comanda" class="mt-2 text-center px-4 py-3 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold">Comandă acum – 150 RON</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="continut" class="pt-16 lg:pt-[72px]">
+
+    <!-- ===================================================== -->
+    <!-- ===================== VIEW: ACASĂ ===================== -->
+    <!-- ===================================================== -->
+    <div data-view="acasa" class="view">
+
+      <!-- HERO -->
+      <section class="relative overflow-hidden">
+        <div class="absolute inset-0 grid-bg pointer-events-none" aria-hidden="true"></div>
+        <div class="absolute -top-32 -right-32 w-[520px] h-[520px] rounded-full bg-royal/10 blur-3xl pointer-events-none" aria-hidden="true"></div>
+        <div class="absolute -bottom-40 -left-24 w-[420px] h-[420px] rounded-full bg-accent/10 blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24 grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
+          <div>
+            <span class="inline-flex items-center gap-2 rounded-full bg-accent/10 border border-accent/30 px-3.5 py-1.5 text-[.8rem] font-semibold text-accent-dark">
+              <span class="relative flex w-2 h-2"><span class="absolute inline-flex w-full h-full rounded-full bg-accent opacity-60 animate-ping"></span><span class="relative inline-flex w-2 h-2 rounded-full bg-accent"></span></span>
+              Lansare Lot Inițial • 1.000 de unități disponibile
+            </span>
+
+            <h1 class="mt-6 font-display font-extrabold text-ink text-[2.15rem] leading-[1.12] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08] tracking-tight">
+              Istoricul tău medical complet, în <span class="text-royal">siguranță absolută</span> și mereu la îndemână.
+            </h1>
+
+            <p class="mt-6 text-lg sm:text-xl leading-relaxed text-body max-w-xl">
+              Fără cloud, fără abonamente și fără internet. Stochează-ți analizele, rețetele și investigațiile pe un dispozitiv USB criptat hardware, gata de deschis în 5 secunde la orice medic.
+            </p>
+
+            <div class="mt-8 flex flex-col sm:flex-row gap-3">
+              <a href="#comanda" data-nav="comanda" class="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold text-base shadow-lift transition hover:-translate-y-0.5">
+                Comandă acum – <span class="font-display font-bold">150 RON</span>
+              </a>
+              <button type="button" data-scroll="cum-functioneaza" class="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border-2 border-royal text-royal hover:bg-royal hover:text-white font-semibold text-base transition">
+                Vezi cum funcționează
+                <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 3a.75.75 0 0 1 .75.75v10.64l3.22-3.22a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 1 1 1.06-1.06l3.22 3.22V3.75A.75.75 0 0 1 10 3Z" clip-rule="evenodd"/></svg>
+              </button>
+            </div>
+
+            <ul class="mt-10 grid grid-cols-3 gap-4 max-w-lg">
+              <li class="border-l-2 border-royal/30 pl-3">
+                <p class="font-display font-extrabold text-2xl text-ink">AES-256</p>
+                <p class="text-sm text-body">criptare hardware</p>
+              </li>
+              <li class="border-l-2 border-royal/30 pl-3">
+                <p class="font-display font-extrabold text-2xl text-ink">0 RON</p>
+                <p class="text-sm text-body">abonament lunar</p>
+              </li>
+              <li class="border-l-2 border-royal/30 pl-3">
+                <p class="font-display font-extrabold text-2xl text-ink">5 sec</p>
+                <p class="text-sm text-body">până la deschidere</p>
+              </li>
+            </ul>
+          </div>
+
+          <!-- MOCKUP SVG DISPOZITIV -->
+          <div class="relative">
+            <div class="relative mx-auto max-w-[560px]">
+              <div class="absolute inset-6 rounded-[2.5rem] bg-gradient-to-br from-white to-card border border-line shadow-lift" aria-hidden="true"></div>
+
+              <div class="relative px-4 py-10 sm:px-8 sm:py-14">
+                <svg class="float w-full h-auto drop-shadow-[0_30px_30px_rgba(30,58,138,0.18)]" viewBox="0 0 560 340" role="img" aria-labelledby="usbTitle usbDesc">
+                  <title id="usbTitle">MediVault Offline, model MV-01</title>
+                  <desc id="usbDesc">Stick USB metalic cu conector USB-A la un capăt și USB-C la celălalt, cu logo-ul MediVault și un lacăt de securitate.</desc>
+                  <defs>
+                    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#F8FAFC"/>
+                      <stop offset=".18" stop-color="#E2E8F0"/>
+                      <stop offset=".5" stop-color="#A9B6C8"/>
+                      <stop offset=".78" stop-color="#CBD5E1"/>
+                      <stop offset="1" stop-color="#8A99AE"/>
+                    </linearGradient>
+                    <linearGradient id="metalDark" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#E5EAF1"/>
+                      <stop offset=".5" stop-color="#9AA8BB"/>
+                      <stop offset="1" stop-color="#6B7A90"/>
+                    </linearGradient>
+                    <linearGradient id="royalPanel" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#2A4BA8"/>
+                      <stop offset=".55" stop-color="#1E3A8A"/>
+                      <stop offset="1" stop-color="#172554"/>
+                    </linearGradient>
+                    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+                      <stop offset=".5" stop-color="#fff" stop-opacity=".75"/>
+                      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                    </linearGradient>
+                    <radialGradient id="ledGlow">
+                      <stop offset="0" stop-color="#4ADE80" stop-opacity=".9"/>
+                      <stop offset="1" stop-color="#4ADE80" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="floorShadow">
+                      <stop offset="0" stop-color="#1E3A8A" stop-opacity=".28"/>
+                      <stop offset="1" stop-color="#1E3A8A" stop-opacity="0"/>
+                    </radialGradient>
+                  </defs>
+
+                  <ellipse cx="280" cy="300" rx="210" ry="18" fill="url(#floorShadow)"/>
+
+                  <g transform="rotate(-7 280 170)">
+                    <!-- USB-A (stânga) -->
+                    <g>
+                      <rect x="36" y="128" width="96" height="84" rx="5" fill="url(#metalDark)" stroke="#64748B" stroke-width="1.5"/>
+                      <rect x="44" y="136" width="80" height="68" rx="3" fill="#E2E8F0" stroke="#94A3B8"/>
+                      <rect x="52" y="150" width="64" height="22" rx="2" fill="#1E293B"/>
+                      <rect x="58" y="155" width="9" height="12" rx="1" fill="#D4A63A"/>
+                      <rect x="72" y="155" width="9" height="12" rx="1" fill="#D4A63A"/>
+                      <rect x="86" y="155" width="9" height="12" rx="1" fill="#D4A63A"/>
+                      <rect x="100" y="155" width="9" height="12" rx="1" fill="#D4A63A"/>
+                      <rect x="62" y="184" width="14" height="10" rx="1.5" fill="#64748B"/>
+                      <rect x="92" y="184" width="14" height="10" rx="1.5" fill="#64748B"/>
+                      <rect x="40" y="130" width="88" height="5" rx="2" fill="#fff" opacity=".55"/>
+                    </g>
+
+                    <!-- Corp metalic -->
+                    <rect x="120" y="106" width="324" height="128" rx="34" fill="url(#metal)" stroke="#7C8BA1" stroke-width="1.5"/>
+                    <rect x="138" y="112" width="288" height="12" rx="6" fill="url(#shine)" opacity=".9"/>
+                    <path d="M154 226h256" stroke="#64748B" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Inel breloc -->
+                    <circle cx="150" cy="170" r="11" fill="#8A99AE" stroke="#64748B"/>
+                    <circle cx="150" cy="170" r="5.5" fill="#F1F5F9" stroke="#64748B"/>
+
+                    <!-- Panou Royal cu logo -->
+                    <rect x="176" y="128" width="226" height="84" rx="18" fill="url(#royalPanel)"/>
+                    <rect x="176" y="128" width="226" height="84" rx="18" fill="none" stroke="#fff" stroke-opacity=".18"/>
+                    <path d="M186 140 q 60 -10 120 0" stroke="#fff" stroke-opacity=".14" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+                    <!-- Lacăt -->
+                    <g transform="translate(194 146)">
+                      <rect x="0" y="0" width="48" height="48" rx="13" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".25"/>
+                      <path d="M17 22v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+                      <rect x="12" y="21" width="24" height="18" rx="4" fill="#E8492A"/>
+                      <circle cx="24" cy="28.5" r="2.6" fill="#fff"/>
+                      <rect x="22.9" y="29.5" width="2.2" height="5.2" rx="1" fill="#fff"/>
+                    </g>
+
+                    <!-- Text -->
+                    <text x="254" y="168" font-family="Montserrat, sans-serif" font-weight="800" font-size="25" fill="#fff" letter-spacing="-.3">Medi<tspan fill="#FDBA9F">Vault</tspan></text>
+                    <text x="255" y="190" font-family="Inter, sans-serif" font-weight="600" font-size="9.5" fill="#C7D2FE" letter-spacing="1.4" textLength="136" lengthAdjust="spacingAndGlyphs">OFFLINE • MV-01 • 32 GB</text>
+
+                    <!-- LED -->
+                    <circle cx="420" cy="170" r="14" fill="url(#ledGlow)" class="led"/>
+                    <circle cx="420" cy="170" r="4.5" fill="#22C55E" stroke="#166534" stroke-width="1"/>
+
+                    <!-- USB-C (dreapta) -->
+                    <g>
+                      <rect x="436" y="146" width="40" height="48" rx="8" fill="url(#metalDark)" stroke="#64748B"/>
+                      <rect x="470" y="151" width="58" height="38" rx="15" fill="url(#metal)" stroke="#64748B" stroke-width="1.5"/>
+                      <rect x="480" y="160" width="40" height="20" rx="10" fill="#1E293B"/>
+                      <rect x="486" y="167" width="28" height="6" rx="3" fill="#334155"/>
+                      <rect x="476" y="154" width="46" height="4" rx="2" fill="#fff" opacity=".6"/>
+                    </g>
+                  </g>
+
+                  <!-- Etichete conectori -->
+                  <g font-family="Inter, sans-serif" font-weight="600" font-size="11" fill="#334155">
+                    <text x="44" y="262">USB-A</text>
+                    <text x="484" y="232">USB-C</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Badge status -->
+              <div class="absolute left-1/2 -translate-x-1/2 bottom-2 sm:bottom-4 inline-flex items-center gap-2.5 whitespace-nowrap rounded-full bg-white border border-line shadow-soft px-4 py-2">
+                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-royal text-white">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg>
+                </span>
+                <span class="font-display font-bold text-[.8rem] sm:text-sm text-ink tracking-tight">AES-256 Encrypted <span class="text-accent">•</span> Offline Ready</span>
+              </div>
+
+              <div class="hidden sm:flex absolute top-2 right-2 items-center gap-2 rounded-xl bg-white/90 border border-line shadow-soft px-3 py-2">
+                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                <span class="text-xs font-semibold text-ink">Model MV-01</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROBLEMĂ VS SOLUȚIE -->
+      <section class="py-16 lg:py-24 bg-white/60 border-y border-line/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl">
+            <p class="font-display font-bold text-sm tracking-[.18em] uppercase text-accent">Problema</p>
+            <h2 class="mt-3 font-display font-extrabold text-3xl sm:text-4xl text-ink tracking-tight">Datele tale medicale merită mai mult decât un dosar sau un cont online.</h2>
+            <p class="mt-4 text-lg text-body">Am comparat cele trei moduri prin care pacienții își păstrează astăzi istoricul medical.</p>
+          </div>
+
+          <div class="mt-12 grid md:grid-cols-3 gap-6">
+            <!-- Dosar -->
+            <article class="rounded-2xl bg-card border border-line p-7 flex flex-col">
+              <div class="w-12 h-12 rounded-xl bg-slate-200/70 flex items-center justify-center text-slate-600">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2.5Z"/><path stroke-linecap="round" d="M8 13h8M8 16h5"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-xl text-ink">Dosarul cu șină</h3>
+              <p class="text-sm font-medium text-slate-500">Hârtie</p>
+              <ul class="mt-5 space-y-3 text-[.95rem]">
+                <li class="flex gap-3"><span class="mt-0.5 text-slate-400">✕</span>Se pierde ușor între consultații și mutări.</li>
+                <li class="flex gap-3"><span class="mt-0.5 text-slate-400">✕</span>Se deteriorează în timp – foile se rup, cerneala se șterge.</li>
+                <li class="flex gap-3"><span class="mt-0.5 text-slate-400">✕</span>Greu de cărat la fiecare consultație, mai ales când are zeci de pagini.</li>
+              </ul>
+            </article>
+
+            <!-- Cloud -->
+            <article class="rounded-2xl bg-card border border-line p-7 flex flex-col">
+              <div class="w-12 h-12 rounded-xl bg-slate-200/70 flex items-center justify-center text-slate-600">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 18a4.5 4.5 0 0 1-.9-8.91A6 6 0 0 1 17.7 8.5 4.75 4.75 0 0 1 17.25 18H7Z"/><path stroke-linecap="round" d="M12 11v3m0 2.5h.01"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-xl text-ink">Platformele Cloud</h3>
+              <p class="text-sm font-medium text-slate-500">Conturi online</p>
+              <ul class="mt-5 space-y-3 text-[.95rem]">
+                <li class="flex gap-3"><span class="mt-0.5 text-slate-400">✕</span>Vulnerabile la atacuri cibernetice și scurgeri masive de date.</li>
+                <li class="flex gap-3"><span class="mt-0.5 text-slate-400">✕</span>Necesită conexiune la internet exact când ai nevoie de ele.</li>
+                <li class="flex gap-3"><span class="mt-0.5 text-slate-400">✕</span>Conturi multiple, parole diferite la fiecare clinică sau laborator.</li>
+              </ul>
+            </article>
+
+            <!-- MediVault -->
+            <article class="relative rounded-2xl bg-white border-2 border-royal p-7 flex flex-col shadow-lift">
+              <span class="absolute -top-3 left-7 rounded-full bg-royal text-white text-xs font-semibold px-3 py-1">Soluția</span>
+              <div class="w-12 h-12 rounded-xl bg-royal flex items-center justify-center text-white">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6L12 3Z"/><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-xl text-ink">MediVault Offline</h3>
+              <p class="text-sm font-medium text-royal">Stick USB criptat hardware</p>
+              <ul class="mt-5 space-y-3 text-[.95rem] text-ink">
+                <li class="flex gap-3"><span class="mt-0.5 font-bold text-royal">✓</span>100% sub controlul tău – datele nu părăsesc niciodată dispozitivul.</li>
+                <li class="flex gap-3"><span class="mt-0.5 font-bold text-royal">✓</span>Imun la atacuri de la distanță, pentru că nu este conectat la internet.</li>
+                <li class="flex gap-3"><span class="mt-0.5 font-bold text-royal">✓</span>Funcționează oriunde în lume, fără internet și fără conturi.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUM FUNCȚIONEAZĂ -->
+      <section id="cum-functioneaza" class="py-16 lg:py-24 scroll-mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-2xl mx-auto">
+            <p class="font-display font-bold text-sm tracking-[.18em] uppercase text-accent">Cum funcționează</p>
+            <h2 class="mt-3 font-display font-extrabold text-3xl sm:text-4xl text-ink tracking-tight">Patru pași simpli. Fără instalare, fără cont.</h2>
+          </div>
+
+          <ol class="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+            <div class="hidden lg:block absolute top-[46px] left-[12%] right-[12%] h-px border-t-2 border-dashed border-royal/25" aria-hidden="true"></div>
+
+            <li class="relative rounded-2xl bg-card border border-line p-6 hover:shadow-soft transition">
+              <div class="flex items-center gap-4">
+                <span class="relative z-10 flex items-center justify-center w-14 h-14 rounded-2xl bg-royal text-white font-display font-extrabold text-2xl shadow-soft">1</span>
+                <svg width="36" height="36" class="w-9 h-9 text-royal/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path stroke-linecap="round" d="M8 20h8M12 16v4"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-lg text-ink">Conectezi stick-ul</h3>
+              <p class="mt-2 text-[.95rem] leading-relaxed">Îl introduci prin USB-A sau USB-C în orice PC sau laptop (Windows, macOS, Linux). Aplicația pornește direct de pe dispozitiv, fără instalare.</p>
+            </li>
+
+            <li class="relative rounded-2xl bg-card border border-line p-6 hover:shadow-soft transition">
+              <div class="flex items-center gap-4">
+                <span class="relative z-10 flex items-center justify-center w-14 h-14 rounded-2xl bg-royal text-white font-display font-extrabold text-2xl shadow-soft">2</span>
+                <svg width="36" height="36" class="w-9 h-9 text-royal/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5M12 17v-6m-3 3 3-3 3 3"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-lg text-ink">Încarci documentele</h3>
+              <p class="mt-2 text-[.95rem] leading-relaxed">Adaugi PDF-uri, analize, imagini RMN/CT și rețete, apoi setezi parola principală care criptează tot conținutul.</p>
+            </li>
+
+            <li class="relative rounded-2xl bg-card border border-line p-6 hover:shadow-soft transition">
+              <div class="flex items-center gap-4">
+                <span class="relative z-10 flex items-center justify-center w-14 h-14 rounded-2xl bg-royal text-white font-display font-extrabold text-2xl shadow-soft">3</span>
+                <svg width="36" height="36" class="w-9 h-9 text-royal/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-lg text-ink">Activezi modul „Urgență / Read-Only”</h3>
+              <p class="mt-2 text-[.95rem] leading-relaxed">Setezi un PIN separat pentru medic: acesta poate citi tot, dar nu poate șterge nimic, iar stick-ul rămâne protejat împotriva virușilor.</p>
+            </li>
+
+            <li class="relative rounded-2xl bg-card border border-line p-6 hover:shadow-soft transition">
+              <div class="flex items-center gap-4">
+                <span class="relative z-10 flex items-center justify-center w-14 h-14 rounded-2xl bg-royal text-white font-display font-extrabold text-2xl shadow-soft">4</span>
+                <svg width="36" height="36" class="w-9 h-9 text-royal/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg>
+              </div>
+              <h3 class="mt-5 font-display font-bold text-lg text-ink">Îl prezinți oriunde</h3>
+              <p class="mt-2 text-[.95rem] leading-relaxed">La consultație, la urgențe sau în călătorii – oriunde în lume, fără conexiune la internet.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- TRANSPARENȚĂ -->
+      <section class="pb-16 lg:pb-24">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="rounded-2xl bg-white border border-line border-l-[6px] border-l-accent shadow-soft p-7 sm:p-10">
+            <div class="flex items-start gap-4">
+              <div class="shrink-0 w-11 h-11 rounded-xl bg-accent/10 text-accent flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>
+              </div>
+              <div>
+                <p class="font-display font-bold text-sm tracking-[.18em] uppercase text-accent">Transparență &amp; limite de acces</p>
+                <h2 class="mt-2 font-display font-extrabold text-2xl sm:text-3xl text-ink tracking-tight">Ce trebuie să știi înainte de a comanda</h2>
+                <p class="mt-3 text-body">Credem că încrederea se construiește spunând clar și limitele produsului, nu doar avantajele.</p>
+              </div>
+            </div>
+
+            <div class="mt-8 grid md:grid-cols-3 gap-5">
+              <div class="rounded-xl bg-card border border-line p-5">
+                <p class="font-display font-extrabold text-3xl text-royal">01</p>
+                <h3 class="mt-2 font-display font-bold text-ink">Plată unică de 150 RON</h3>
+                <p class="mt-2 text-[.93rem] leading-relaxed">Zero abonamente lunare și zero costuri ascunse. Plătești o singură dată, iar dispozitivul este al tău.</p>
+              </div>
+              <div class="rounded-xl bg-card border border-line p-5">
+                <p class="font-display font-extrabold text-3xl text-royal">02</p>
+                <h3 class="mt-2 font-display font-bold text-ink">Arhitectură Zero-Knowledge</h3>
+                <p class="mt-2 text-[.93rem] leading-relaxed">Nu stocăm copii în cloud și nu putem reseta parola principală. <strong class="text-ink font-semibold">Dacă pierzi parola master, datele nu pot fi recuperate.</strong> Recomandăm un al doilea stick de backup, sincronizat local.</p>
+              </div>
+              <div class="rounded-xl bg-card border border-line p-5">
+                <p class="font-display font-extrabold text-3xl text-royal">03</p>
+                <h3 class="mt-2 font-display font-bold text-ink">Citire pe telefon</h3>
+                <p class="mt-2 text-[.93rem] leading-relaxed">Pe telefon, conținutul poate fi citit în mod Read-Only printr-un adaptor OTG. Adăugarea documentelor se face de pe PC sau laptop.</p>
+              </div>
+            </div>
+
+            <div class="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-royal/5 border border-royal/15 p-5">
+              <p class="text-ink font-medium">Vrei liniște deplină? Alege Pachetul Siguranță: stick principal + stick de backup.</p>
+              <a href="#comanda" data-nav="comanda" class="shrink-0 inline-flex items-center justify-center px-5 py-3 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold transition">Vezi pachetele</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- ================== VIEW: DESPRE ===================== -->
+    <!-- ===================================================== -->
+    <div data-view="despre" class="view hidden">
+
+      <!-- Despre companie -->
+      <section class="relative overflow-hidden">
+        <div class="absolute inset-0 grid-bg pointer-events-none" aria-hidden="true"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-20 grid lg:grid-cols-5 gap-10 items-center">
+          <div class="lg:col-span-3">
+            <p class="font-display font-bold text-sm tracking-[.18em] uppercase text-accent">Despre Medisync Systems</p>
+            <h1 class="mt-3 font-display font-extrabold text-4xl sm:text-5xl text-ink tracking-tight leading-[1.1]">Redăm pacienților controlul total asupra propriilor date medicale.</h1>
+            <p class="mt-6 text-lg leading-relaxed">
+              Medisync Systems este un startup românesc specializat în securitate cibernetică și arhitectură hardware aplicată în domeniul medical (HealthTech). Am pornit de la o întrebare simplă: de ce istoricul medical al unui om trebuie să depindă de un dosar care se pierde sau de un server pe care nu îl controlează?
+            </p>
+            <p class="mt-4 text-lg leading-relaxed">
+              MediVault Offline este răspunsul nostru: un dispozitiv fizic, criptat la nivel hardware, care păstrează datele exact acolo unde le este locul – la pacient.
+            </p>
+          </div>
+          <div class="lg:col-span-2 grid grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-white border border-line p-6 shadow-soft">
+              <p class="font-display font-extrabold text-4xl text-royal">100%</p>
+              <p class="mt-1 text-sm">offline – nicio conexiune la servere externe</p>
+            </div>
+            <div class="rounded-2xl bg-white border border-line p-6 shadow-soft">
+              <p class="font-display font-extrabold text-4xl text-royal">0</p>
+              <p class="mt-1 text-sm">copii ale datelor tale în cloud</p>
+            </div>
+            <div class="rounded-2xl bg-white border border-line p-6 shadow-soft">
+              <p class="font-display font-extrabold text-4xl text-royal">2 ani</p>
+              <p class="mt-1 text-sm">garanție pentru dispozitiv</p>
+            </div>
+            <div class="rounded-2xl bg-royal p-6 shadow-soft text-white">
+              <p class="font-display font-extrabold text-4xl">RO</p>
+              <p class="mt-1 text-sm text-blue-100">proiectat și dezvoltat în România</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Specificații -->
+      <section class="py-16 lg:py-20 bg-white/60 border-y border-line/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl">
+            <p class="font-display font-bold text-sm tracking-[.18em] uppercase text-accent">Specificații tehnice</p>
+            <h2 class="mt-3 font-display font-extrabold text-3xl sm:text-4xl text-ink tracking-tight">Tehnologie de nivel enterprise, explicată pe înțelesul tuturor.</h2>
+          </div>
+
+          <div class="mt-12 grid sm:grid-cols-2 gap-6">
+            <article class="rounded-2xl bg-card border border-line p-7 flex gap-5">
+              <div class="shrink-0 w-12 h-12 rounded-xl bg-royal text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path stroke-linecap="round" d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5"/></svg>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-ink">Criptare hardware AES-256</h3>
+                <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-royal">Seiful tău digital</p>
+                <p class="mt-3 leading-relaxed">Fără parola ta, fișierele sunt complet ilizibile, chiar și în caz de furt fizic al dispozitivului.</p>
+              </div>
+            </article>
+
+            <article class="rounded-2xl bg-card border border-line p-7 flex gap-5">
+              <div class="shrink-0 w-12 h-12 rounded-xl bg-royal text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="M8 10a4 4 0 0 1 8 0c0 3-.5 6-2 9M12 10c0 4-1 7-3 9.5M5.5 8A7 7 0 0 1 18.5 8c.4 1.4.5 3 .4 4.5M4.5 12.5c0 2.5-.5 4-1 5"/></svg>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-ink">Verificare integritate SHA-256</h3>
+                <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-royal">Amprentă digitală</p>
+                <p class="mt-3 leading-relaxed">O amprentă digitală matematică ce garantează că analizele nu au fost modificate sau corupte.</p>
+              </div>
+            </article>
+
+            <article class="rounded-2xl bg-card border border-line p-7 flex gap-5">
+              <div class="shrink-0 w-12 h-12 rounded-xl bg-royal text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6L12 3Z"/><path stroke-linecap="round" d="M9 9l6 6m0-6-6 6"/></svg>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-lg text-ink">Protecție fizică Read-Only</h3>
+                <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-royal">Scut anti-viruși</p>
+                <p class="mt-3 leading-relaxed">Blochează scrierea neautorizată – PC-ul din cabinet nu poate infecta stick-ul cu viruși.</p>
+              </div>
+            </article>
+
+            <article class="rounded-2xl bg-card border border-line p-7 flex gap-5">
+              <div class="shrink-0 w-12 h-12 rounded-xl bg-royal text-white flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="13" height="8" rx="2"/><path stroke-linecap="round" d="M16 10h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3M6 12h4"/></svg>
+              </div>
+              <div class="w-full">
+                <h3 class="font-display font-bold text-lg text-ink">Hardware</h3>
+                <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-royal">Construit să reziste</p>
+                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[.93rem]">
+                  <dt class="text-slate-500">Capacitate</dt><dd class="font-semibold text-ink">32 GB</dd>
+                  <dt class="text-slate-500">Conectori</dt><dd class="font-semibold text-ink">USB-A + USB-C</dd>
+                  <dt class="text-slate-500">Carcasă</dt><dd class="font-semibold text-ink">Metalică, rezistentă la apă și șocuri</dd>
+                  <dt class="text-slate-500">Garanție</dt><dd class="font-semibold text-ink">2 ani</dd>
+                </dl>
+              </div>
+            </article>
+          </div>
+
+          <!-- Tabel compatibilitate -->
+          <div class="mt-8 overflow-hidden rounded-2xl border border-line bg-white">
+            <table class="w-full text-left text-[.93rem]">
+              <caption class="sr-only">Compatibilitate MediVault Offline</caption>
+              <thead class="bg-card border-b border-line">
+                <tr>
+                  <th scope="col" class="px-5 py-3 font-display font-bold text-ink">Platformă</th>
+                  <th scope="col" class="px-5 py-3 font-display font-bold text-ink">Citire</th>
+                  <th scope="col" class="px-5 py-3 font-display font-bold text-ink">Adăugare documente</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line/70">
+                <tr><td class="px-5 py-3 font-medium text-ink">Windows / macOS / Linux</td><td class="px-5 py-3 text-royal font-semibold">✓ Da</td><td class="px-5 py-3 text-royal font-semibold">✓ Da</td></tr>
+                <tr><td class="px-5 py-3 font-medium text-ink">Telefon (prin adaptor OTG)</td><td class="px-5 py-3 text-royal font-semibold">✓ Read-Only</td><td class="px-5 py-3 text-slate-500">—</td></tr>
+                <tr><td class="px-5 py-3 font-medium text-ink">PC cabinet (mod Urgență)</td><td class="px-5 py-3 text-royal font-semibold">✓ Cu PIN medic</td><td class="px-5 py-3 text-slate-500">Blocat (protecție)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- B2B -->
+      <section class="py-16 lg:py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="relative overflow-hidden rounded-3xl bg-royal text-white p-7 sm:p-12 lg:p-14">
+            <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/5" aria-hidden="true"></div>
+            <div class="absolute -bottom-32 -left-16 w-96 h-96 rounded-full bg-royal-dark/60" aria-hidden="true"></div>
+
+            <div class="relative grid lg:grid-cols-2 gap-10 lg:gap-14 items-start">
+              <div>
+                <span class="inline-flex rounded-full bg-white/10 border border-white/20 px-3 py-1 text-xs font-semibold tracking-wide">Pentru clinici și medici</span>
+                <h2 class="mt-5 font-display font-extrabold text-3xl sm:text-4xl tracking-tight leading-tight">Ești medic de familie sau administrezi o clinică privată?</h2>
+                <p class="mt-4 text-blue-100 text-lg leading-relaxed">Pacienții care vin cu istoricul complet pe MediVault îți simplifică fiecare consultație.</p>
+
+                <ul class="mt-8 space-y-5">
+                  <li class="flex gap-4">
+                    <span class="shrink-0 w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                    </span>
+                    <div><p class="font-display font-bold">Economisești timp la triaj</p><p class="text-blue-100 text-[.95rem]">Toate analizele și investigațiile anterioare, deschise în câteva secunde.</p></div>
+                  </li>
+                  <li class="flex gap-4">
+                    <span class="shrink-0 w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6L12 3Z"/><path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <div><p class="font-display font-bold">Conformitate GDPR nativă</p><p class="text-blue-100 text-[.95rem]">Datele rămân la pacient – clinica nu devine depozitarul lor.</p></div>
+                  </li>
+                  <li class="flex gap-4">
+                    <span class="shrink-0 w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path stroke-linecap="round" d="M3 21 21 3"/></svg>
+                    </span>
+                    <div><p class="font-display font-bold">Zero costuri de servere sau licențe</p><p class="text-blue-100 text-[.95rem]">Nicio infrastructură nouă de întreținut, niciun abonament software.</p></div>
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Formular Demo Partner Pack -->
+              <div class="rounded-2xl bg-white text-body p-6 sm:p-8 shadow-lift">
+                <div id="b2bFormWrap">
+                  <h3 class="font-display font-extrabold text-xl text-ink">Solicită gratuit „Demo Partner Pack”</h3>
+                  <p class="mt-1 text-[.93rem]">2 stick-uri de test + suport tehnic dedicat pentru echipa ta.</p>
+
+                  <form id="b2bForm" class="mt-6 space-y-4" novalidate>
+                    <div>
+                      <label for="b2bClinic" class="block text-sm font-semibold text-ink mb-1.5">Numele clinicii / cabinetului</label>
+                      <input id="b2bClinic" name="clinic" class="field" type="text" placeholder="ex. Clinica Sănătatea Ta" required autocomplete="organization">
+                      <p class="err" data-err-for="b2bClinic">Te rugăm să completezi numele clinicii.</p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="b2bName" class="block text-sm font-semibold text-ink mb-1.5">Persoană de contact</label>
+                        <input id="b2bName" name="name" class="field" type="text" placeholder="Dr. Ana Popescu" required autocomplete="name">
+                        <p class="err" data-err-for="b2bName">Completează numele.</p>
+                      </div>
+                      <div>
+                        <label for="b2bType" class="block text-sm font-semibold text-ink mb-1.5">Tip unitate</label>
+                        <select id="b2bType" name="type" class="field">
+                          <option>Cabinet medicină de familie</option>
+                          <option>Clinică privată</option>
+                          <option>Cabinet de specialitate</option>
+                          <option>Altul</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="b2bEmail" class="block text-sm font-semibold text-ink mb-1.5">Email profesional</label>
+                        <input id="b2bEmail" name="email" class="field" type="email" placeholder="contact@clinica.ro" required autocomplete="email">
+                        <p class="err" data-err-for="b2bEmail">Introdu o adresă de email validă.</p>
+                      </div>
+                      <div>
+                        <label for="b2bPhone" class="block text-sm font-semibold text-ink mb-1.5">Telefon</label>
+                        <input id="b2bPhone" name="phone" class="field" type="tel" placeholder="07xx xxx xxx" required autocomplete="tel">
+                        <p class="err" data-err-for="b2bPhone">Introdu un număr de telefon valid.</p>
+                      </div>
+                    </div>
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold transition">
+                      Solicită Demo Partner Pack
+                    </button>
+                    <p class="text-xs text-slate-500 text-center">Te contactăm în maximum 2 zile lucrătoare. Fără obligații.</p>
+                  </form>
+                </div>
+
+                <div id="b2bSuccess" class="hidden text-center py-6" role="status" aria-live="polite">
+                  <div class="mx-auto w-16 h-16 rounded-full bg-royal/10 text-royal flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                  </div>
+                  <h3 class="mt-5 font-display font-extrabold text-xl text-ink">Solicitare înregistrată!</h3>
+                  <p class="mt-2 text-[.95rem]">Mulțumim, <span id="b2bSuccessName" class="font-semibold text-ink"></span>. Un specialist Medisync va contacta <span id="b2bSuccessClinic" class="font-semibold text-ink"></span> în maximum 2 zile lucrătoare pentru livrarea Demo Partner Pack.</p>
+                  <p class="mt-4 inline-block rounded-lg bg-card border border-line px-3 py-1.5 text-xs font-semibold text-royal">Referință: <span id="b2bRef"></span></p>
+                  <div class="mt-6">
+                    <button type="button" id="b2bReset" class="text-sm font-semibold text-royal hover:underline">Trimite o altă solicitare</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- ================== VIEW: COMANDĂ ==================== -->
+    <!-- ===================================================== -->
+    <div data-view="comanda" class="view hidden">
+      <section class="py-12 lg:py-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl">
+            <span class="inline-flex items-center gap-2 rounded-full bg-accent/10 border border-accent/30 px-3.5 py-1.5 text-[.8rem] font-semibold text-accent-dark">Precomandă • Lot inițial de 1.000 de unități</span>
+            <h1 class="mt-4 font-display font-extrabold text-4xl sm:text-5xl text-ink tracking-tight">Comandă MediVault Offline</h1>
+            <p class="mt-3 text-lg">Completează datele de livrare. Plata se face ramburs la curier sau printr-un link securizat trimis pe email.</p>
+          </div>
+
+          <form id="orderForm" class="mt-10 grid lg:grid-cols-3 gap-8 items-start" novalidate>
+            <div class="lg:col-span-2 space-y-8">
+
+              <!-- Cantitate -->
+              <fieldset class="rounded-2xl bg-card border border-line p-6 sm:p-7">
+                <legend class="sr-only">Alege pachetul</legend>
+                <h2 class="font-display font-bold text-lg text-ink flex items-center gap-3"><span class="w-7 h-7 rounded-lg bg-royal text-white text-sm flex items-center justify-center font-display">1</span>Alege pachetul</h2>
+                <div class="mt-5 grid sm:grid-cols-2 gap-4">
+                  <label class="qty-option relative cursor-pointer rounded-xl border-2 border-line bg-card p-5 transition hover:border-royal/50">
+                    <input type="radio" name="package" value="single" class="sr-only" checked>
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <p class="font-display font-bold text-ink">1 bucată</p>
+                        <p class="text-sm mt-1">MediVault Offline MV-01</p>
+                      </div>
+                      <span class="radio-dot shrink-0 w-5 h-5 rounded-full border-2 border-line bg-white transition"></span>
+                    </div>
+                    <p class="mt-4 font-display font-extrabold text-2xl text-ink">150 RON</p>
+                  </label>
+
+                  <label class="qty-option relative cursor-pointer rounded-xl border-2 border-line bg-card p-5 pt-7 transition hover:border-royal/50">
+                    <input type="radio" name="package" value="double" class="sr-only">
+                    <span class="absolute -top-3 left-4 right-4 sm:right-auto rounded-full bg-accent text-white text-[.7rem] font-semibold px-3 py-1 text-center leading-tight">Recomandat pentru backup Zero-Knowledge</span>
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <p class="font-display font-bold text-ink">Pachet Siguranță – 2 bucăți</p>
+                        <p class="text-sm mt-1">Principal + Backup</p>
+                      </div>
+                      <span class="radio-dot shrink-0 w-5 h-5 rounded-full border-2 border-line bg-white transition"></span>
+                    </div>
+                    <p class="mt-4 flex items-baseline gap-2"><span class="font-display font-extrabold text-2xl text-ink">280 RON</span><span class="text-sm text-slate-500 line-through">300 RON</span><span class="text-xs font-semibold text-royal">economisești 20 RON</span></p>
+                  </label>
+                </div>
+              </fieldset>
+
+              <!-- Date livrare -->
+              <fieldset class="rounded-2xl bg-card border border-line p-6 sm:p-7">
+                <legend class="sr-only">Date de contact și livrare</legend>
+                <h2 class="font-display font-bold text-lg text-ink flex items-center gap-3"><span class="w-7 h-7 rounded-lg bg-royal text-white text-sm flex items-center justify-center font-display">2</span>Date de contact și livrare</h2>
+                <div class="mt-5 grid sm:grid-cols-2 gap-4">
+                  <div class="sm:col-span-2">
+                    <label for="oName" class="block text-sm font-semibold text-ink mb-1.5">Nume complet</label>
+                    <input id="oName" class="field" type="text" placeholder="ex. Maria Ionescu" required autocomplete="name">
+                    <p class="err" data-err-for="oName">Te rugăm să completezi numele complet.</p>
+                  </div>
+                  <div>
+                    <label for="oEmail" class="block text-sm font-semibold text-ink mb-1.5">Email</label>
+                    <input id="oEmail" class="field" type="email" placeholder="nume@exemplu.ro" required autocomplete="email">
+                    <p class="err" data-err-for="oEmail">Introdu o adresă de email validă.</p>
+                  </div>
+                  <div>
+                    <label for="oPhone" class="block text-sm font-semibold text-ink mb-1.5">Telefon</label>
+                    <input id="oPhone" class="field" type="tel" placeholder="07xx xxx xxx" required autocomplete="tel">
+                    <p class="err" data-err-for="oPhone">Introdu un număr de telefon valid.</p>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="oAddress" class="block text-sm font-semibold text-ink mb-1.5">Adresă de livrare</label>
+                    <textarea id="oAddress" class="field resize-none" rows="3" placeholder="Strada, număr, bloc, apartament, localitate, județ, cod poștal" required autocomplete="street-address"></textarea>
+                    <p class="err" data-err-for="oAddress">Te rugăm să completezi adresa de livrare.</p>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="oCode" class="block text-sm font-semibold text-ink mb-1.5">Cod campanie / Referral</label>
+                    <input id="oCode" class="field font-mono uppercase tracking-wider" type="text" value="LAUNCH2026" autocomplete="off">
+                    <p class="text-xs text-slate-500 mt-1.5">Precompletat pentru campania de lansare. Îl poți înlocui cu codul primit de la medicul tău.</p>
+                  </div>
+                </div>
+              </fieldset>
+
+              <!-- Plată -->
+              <fieldset class="rounded-2xl bg-card border border-line p-6 sm:p-7">
+                <legend class="sr-only">Metodă de plată</legend>
+                <h2 class="font-display font-bold text-lg text-ink flex items-center gap-3"><span class="w-7 h-7 rounded-lg bg-royal text-white text-sm flex items-center justify-center font-display">3</span>Metodă de plată</h2>
+                <div class="mt-5 grid sm:grid-cols-2 gap-4">
+                  <label class="pay-option cursor-pointer rounded-xl border-2 border-line bg-card p-4 flex items-center gap-3 transition hover:border-royal/50">
+                    <input type="radio" name="payment" value="ramburs" class="sr-only" checked>
+                    <span class="radio-dot shrink-0 w-5 h-5 rounded-full border-2 border-line bg-white transition"></span>
+                    <span><span class="block font-semibold text-ink">Ramburs la curier</span><span class="block text-sm">Plătești la primirea coletului</span></span>
+                  </label>
+                  <label class="pay-option cursor-pointer rounded-xl border-2 border-line bg-card p-4 flex items-center gap-3 transition hover:border-royal/50">
+                    <input type="radio" name="payment" value="link" class="sr-only">
+                    <span class="radio-dot shrink-0 w-5 h-5 rounded-full border-2 border-line bg-white transition"></span>
+                    <span><span class="block font-semibold text-ink">Link securizat de plată</span><span class="block text-sm">Card, primit pe email</span></span>
+                  </label>
+                </div>
+                <label class="mt-5 flex items-start gap-3 text-[.93rem] cursor-pointer">
+                  <input id="oTerms" type="checkbox" class="mt-1 w-4 h-4 rounded accent-[#1E3A8A]">
+                  <span>Am înțeles că, datorită arhitecturii Zero-Knowledge, <strong class="text-ink font-semibold">parola master nu poate fi resetată</strong>, iar datele nu pot fi recuperate dacă o pierd.</span>
+                </label>
+                <p class="err" data-err-for="oTerms">Te rugăm să confirmi că ai citit această informație.</p>
+              </fieldset>
+            </div>
+
+            <!-- Rezumat -->
+            <aside class="lg:sticky lg:top-24 rounded-2xl bg-white border border-line shadow-lift p-6 sm:p-7">
+              <h2 class="font-display font-bold text-lg text-ink">Rezumatul comenzii</h2>
+              <div class="mt-5 flex items-center gap-4 rounded-xl bg-card border border-line p-3">
+                <div class="w-16 h-12 shrink-0 rounded-lg bg-gradient-to-b from-slate-100 to-slate-300 border border-slate-400/50 flex items-center justify-center">
+                  <div class="w-9 h-6 rounded-md bg-royal flex items-center justify-center"><span class="w-2.5 h-2 rounded-sm bg-accent"></span></div>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-semibold text-ink text-sm">MediVault Offline MV-01</p>
+                  <p id="sumPackage" class="text-sm">1 bucată</p>
+                </div>
+              </div>
+
+              <dl class="mt-5 space-y-3 text-[.95rem]">
+                <div class="flex justify-between"><dt>Subtotal</dt><dd id="sumSubtotal" class="font-semibold text-ink">150 RON</dd></div>
+                <div class="flex justify-between"><dt>Livrare</dt><dd class="font-semibold text-royal">Gratuită</dd></div>
+                <div class="flex justify-between"><dt>Abonament lunar</dt><dd class="font-semibold text-ink">0 RON</dd></div>
+                <div class="flex justify-between items-center"><dt>Cod campanie</dt><dd id="sumCode" class="font-mono text-xs font-semibold bg-royal/10 text-royal rounded px-2 py-0.5">LAUNCH2026</dd></div>
+              </dl>
+              <div class="mt-5 pt-5 border-t border-line flex justify-between items-baseline">
+                <span class="font-display font-bold text-ink">Total</span>
+                <span id="sumTotal" class="font-display font-extrabold text-3xl text-ink">150 RON</span>
+              </div>
+
+              <button type="submit" class="mt-6 w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-accent hover:bg-accent-dark text-white font-semibold text-base shadow-soft transition">
+                Finalizează precomanda
+              </button>
+              <ul class="mt-5 space-y-2 text-xs text-slate-500">
+                <li class="flex gap-2"><span class="text-royal">✓</span>Plată unică, fără abonamente</li>
+                <li class="flex gap-2"><span class="text-royal">✓</span>Garanție 2 ani</li>
+                <li class="flex gap-2"><span class="text-royal">✓</span>Datele tale nu sunt stocate în cloud</li>
+              </ul>
+            </aside>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="bg-ink text-base">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid md:grid-cols-4 gap-10">
+      <div class="md:col-span-2">
+        <div class="flex items-center gap-2.5">
+          <svg width="36" height="36" class="w-9 h-9" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 4 8 13v17c0 15 10 26 24 30 14-4 24-15 24-30V13Z" fill="#2A4BA8"/>
+            <rect x="22" y="29" width="20" height="15" rx="3" fill="#E8492A"/>
+            <path d="M26 29v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <span class="font-display font-extrabold text-xl text-white">Medisync<span class="text-accent">.</span> <span class="font-semibold text-sm tracking-[.2em] uppercase text-slate-400">Systems</span></span>
+        </div>
+        <p class="mt-4 max-w-md text-slate-400 leading-relaxed">Securitate cibernetică și arhitectură hardware pentru datele medicale. Creatorii MediVault Offline.</p>
+        <button type="button" id="pdfBtn" class="mt-6 inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-600 hover:border-white text-white font-semibold text-sm transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+          Descarcă Fișa Tehnică (PDF)
+        </button>
+      </div>
+
+      <div>
+        <h3 class="font-display font-bold text-white">Navigare rapidă</h3>
+        <ul class="mt-4 space-y-2.5 text-slate-400">
+          <li><a href="#acasa" data-nav="acasa" class="hover:text-white transition">Acasă</a></li>
+          <li><a href="#despre" data-nav="despre" class="hover:text-white transition">Despre companie &amp; produs</a></li>
+          <li><a href="#comanda" data-nav="comanda" class="hover:text-white transition">Comandă acum</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="font-display font-bold text-white">Contact</h3>
+        <address class="mt-4 not-italic space-y-2.5 text-slate-400">
+          <p>Medisync Systems</p>
+          <p>București, România</p>
+          <p><a href="mailto:contact@medisync.ro" class="hover:text-white transition">contact@medisync.ro</a></p>
+        </address>
+      </div>
+    </div>
+    <div class="border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row gap-2 justify-between text-sm text-slate-500">
+        <p>© 2026 Medisync Systems. Toate drepturile rezervate.</p>
+        <p>MediVault Offline nu este un dispozitiv medical de diagnostic.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== MODAL CONFIRMARE ===================== -->
+  <div id="orderModal" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="absolute inset-0 bg-ink/60 backdrop-blur-sm" data-close-modal></div>
+    <div class="relative min-h-full flex items-center justify-center p-4">
+      <div class="modal-in relative w-full max-w-lg rounded-2xl bg-white border border-line shadow-lift overflow-hidden">
+        <div class="bg-royal px-6 sm:px-8 py-6 text-white">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            </span>
+            <div>
+              <h2 id="modalTitle" class="font-display font-extrabold text-xl">Precomandă confirmată!</h2>
+              <p class="text-blue-100 text-sm">Număr comandă: <span id="mOrderNo" class="font-mono font-semibold text-white"></span></p>
+            </div>
+          </div>
+        </div>
+        <div class="px-6 sm:px-8 py-6">
+          <p>Mulțumim, <span id="mName" class="font-semibold text-ink"></span>! Am trimis confirmarea la <span id="mEmail" class="font-semibold text-ink break-all"></span>.</p>
+          <dl class="mt-5 rounded-xl bg-card border border-line divide-y divide-line/70 text-[.93rem]">
+            <div class="flex justify-between gap-4 px-4 py-3"><dt>Produs</dt><dd id="mPackage" class="font-semibold text-ink text-right"></dd></div>
+            <div class="flex justify-between gap-4 px-4 py-3"><dt>Livrare la</dt><dd id="mAddress" class="font-semibold text-ink text-right"></dd></div>
+            <div class="flex justify-between gap-4 px-4 py-3"><dt>Plată</dt><dd id="mPayment" class="font-semibold text-ink text-right"></dd></div>
+            <div class="flex justify-between gap-4 px-4 py-3"><dt>Cod campanie</dt><dd id="mCode" class="font-mono font-semibold text-royal text-right"></dd></div>
+            <div class="flex justify-between gap-4 px-4 py-3"><dt class="font-display font-bold text-ink">Total</dt><dd id="mTotal" class="font-display font-extrabold text-ink text-lg"></dd></div>
+          </dl>
+          <p id="mPayMsg" class="mt-5 rounded-xl border-l-4 border-accent bg-accent/5 px-4 py-3 text-[.93rem]"></p>
+          <div class="mt-6 flex flex-col sm:flex-row gap-3">
+            <button type="button" data-close-modal class="flex-1 px-5 py-3 rounded-xl bg-royal hover:bg-royal-dark text-white font-semibold transition">Închide</button>
+            <a href="#acasa" data-nav="acasa" data-close-modal class="flex-1 text-center px-5 py-3 rounded-xl border-2 border-line hover:border-royal text-ink font-semibold transition">Înapoi la Acasă</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div id="toastHost" class="fixed bottom-5 inset-x-4 sm:inset-x-auto sm:right-6 z-[70] flex flex-col gap-3 items-stretch sm:items-end pointer-events-none" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const VIEWS = ['acasa', 'despre', 'comanda'];
+    const PACKAGES = {
+      single: { label: '1 bucată', full: 'MediVault MV-01 × 1', price: 150 },
+      double: { label: 'Pachet Siguranță – 2 bucăți (Principal + Backup)', full: 'Pachet Siguranță × 2', price: 280 }
+    };
+    const fmt = n => n.toLocaleString('ro-RO') + ' RON';
+
+    /* ---------- Navigare între view-uri ---------- */
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuBtn = document.getElementById('menuBtn');
+
+    function setMenu(open) {
+      mobileMenu.classList.toggle('hidden', !open);
+      menuBtn.setAttribute('aria-expanded', String(open));
+      document.getElementById('menuIconOpen').classList.toggle('hidden', open);
+      document.getElementById('menuIconClose').classList.toggle('hidden', !open);
+    }
+    menuBtn.addEventListener('click', () => setMenu(mobileMenu.classList.contains('hidden')));
+
+    function showView(name, opts) {
+      if (!VIEWS.includes(name)) name = 'acasa';
+      document.querySelectorAll('[data-view]').forEach(v => {
+        const active = v.dataset.view === name;
+        v.classList.toggle('hidden', !active);
+        if (active) { v.classList.remove('view'); void v.offsetWidth; v.classList.add('view'); }
+      });
+      document.querySelectorAll('.nav-link').forEach(a => {
+        const active = a.dataset.nav === name;
+        a.classList.toggle('text-royal', active);
+        a.classList.toggle('bg-white', active);
+        a.classList.toggle('font-semibold', active);
+        if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      const titles = {
+        acasa: 'MediVault Offline — Istoricul tău medical, criptat și mereu la îndemână | Medisync Systems',
+        despre: 'Despre companie & produs — MediVault Offline | Medisync Systems',
+        comanda: 'Comandă acum — MediVault Offline | Medisync Systems'
+      };
+      document.title = titles[name];
+      setMenu(false);
+      if (!opts || !opts.keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.addEventListener('click', e => {
+      const link = e.target.closest('[data-nav]');
+      if (link) {
+        e.preventDefault();
+        const target = link.dataset.nav;
+        if (location.hash !== '#' + target) history.pushState(null, '', '#' + target);
+        showView(target);
+        return;
+      }
+      const scr = e.target.closest('[data-scroll]');
+      if (scr) {
+        e.preventDefault();
+        const el = document.getElementById(scr.dataset.scroll);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    window.addEventListener('popstate', () => showView(location.hash.slice(1)));
+    showView(location.hash.slice(1) || 'acasa', { keepScroll: true });
+
+    /* ---------- Toast ---------- */
+    function toast(title, msg, kind) {
+      const host = document.getElementById('toastHost');
+      const t = document.createElement('div');
+      const color = kind === 'accent' ? 'bg-accent' : 'bg-royal';
+      t.className = 'toast-in pointer-events-auto w-full sm:w-[380px] rounded-2xl bg-white border border-line shadow-lift p-4 flex gap-3 items-start';
+      t.innerHTML =
+        '<span class="shrink-0 w-9 h-9 rounded-xl ' + color + ' text-white flex items-center justify-center">' +
+          '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>' +
+        '</span><div class="min-w-0 flex-1"><p class="font-display font-bold text-ink text-sm"></p><p class="text-sm text-body mt-0.5"></p></div>' +
+        '<button type="button" class="shrink-0 text-slate-400 hover:text-ink text-lg leading-none" aria-label="Închide notificarea">×</button>';
+      t.querySelector('p').textContent = title;
+      t.querySelectorAll('p')[1].textContent = msg;
+      const remove = () => { t.style.transition = 'opacity .25s, transform .25s'; t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; setTimeout(() => t.remove(), 260); };
+      t.querySelector('button').addEventListener('click', remove);
+      host.appendChild(t);
+      setTimeout(remove, 4800);
+    }
+
+    document.getElementById('pdfBtn').addEventListener('click', () => {
+      toast('Fișa tehnică se pregătește', 'Documentul „MediVault MV-01 – Fișă tehnică.pdf” va fi disponibil în curând. Între timp, ne poți scrie la contact@medisync.ro.');
+    });
+
+    /* ---------- Validare ---------- */
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const phoneRe = /^(\+?40|0)\s?7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}$|^\+?[\d\s.-]{9,16}$/;
+
+    function check(el, ok) {
+      const err = document.querySelector('[data-err-for="' + el.id + '"]');
+      el.classList.toggle('invalid', !ok);
+      el.setAttribute('aria-invalid', String(!ok));
+      if (err) err.classList.toggle('show', !ok);
+      return ok;
+    }
+    function validText(el) { return check(el, el.value.trim().length >= 2); }
+    function validEmail(el) { return check(el, emailRe.test(el.value.trim())); }
+    function validPhone(el) { return check(el, phoneRe.test(el.value.trim())); }
+
+    document.querySelectorAll('.field').forEach(el => {
+      el.addEventListener('input', () => {
+        if (!el.classList.contains('invalid')) return;
+        if (el.type === 'email') validEmail(el);
+        else if (el.type === 'tel') validPhone(el);
+        else validText(el);
+      });
+    });
+
+    function ref(prefix) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let s = '';
+      for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      return prefix + s;
+    }
+
+    /* ---------- Formular B2B ---------- */
+    const b2bForm = document.getElementById('b2bForm');
+    b2bForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const clinic = document.getElementById('b2bClinic');
+      const name = document.getElementById('b2bName');
+      const email = document.getElementById('b2bEmail');
+      const phone = document.getElementById('b2bPhone');
+      const ok = [validText(clinic), validText(name), validEmail(email), validPhone(phone)].every(Boolean);
+      if (!ok) { b2bForm.querySelector('.invalid').focus(); return; }
+      document.getElementById('b2bSuccessName').textContent = name.value.trim();
+      document.getElementById('b2bSuccessClinic').textContent = clinic.value.trim();
+      document.getElementById('b2bRef').textContent = ref('DPP-');
+      document.getElementById('b2bFormWrap').classList.add('hidden');
+      document.getElementById('b2bSuccess').classList.remove('hidden');
+    });
+    document.getElementById('b2bReset').addEventListener('click', () => {
+      b2bForm.reset();
+      document.getElementById('b2bSuccess').classList.add('hidden');
+      document.getElementById('b2bFormWrap').classList.remove('hidden');
+    });
+
+    /* ---------- Comandă ---------- */
+    const orderForm = document.getElementById('orderForm');
+    const codeInput = document.getElementById('oCode');
+
+    function currentPackage() {
+      return PACKAGES[orderForm.querySelector('input[name="package"]:checked').value];
+    }
+    function updateSummary() {
+      const p = currentPackage();
+      document.getElementById('sumPackage').textContent = p.label;
+      document.getElementById('sumSubtotal').textContent = fmt(p.price);
+      document.getElementById('sumTotal').textContent = fmt(p.price);
+      const code = codeInput.value.trim().toUpperCase();
+      const sumCode = document.getElementById('sumCode');
+      sumCode.textContent = code || '—';
+    }
+    orderForm.querySelectorAll('input[name="package"]').forEach(r => r.addEventListener('change', updateSummary));
+    codeInput.addEventListener('input', updateSummary);
+    updateSummary();
+
+    const modal = document.getElementById('orderModal');
+    let lastFocus = null;
+    function openModal() {
+      lastFocus = document.activeElement;
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      modal.querySelector('button[data-close-modal]').focus();
+    }
+    function closeModal() {
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+      if (lastFocus) lastFocus.focus();
+    }
+    modal.querySelectorAll('[data-close-modal]').forEach(el => el.addEventListener('click', closeModal));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+
+    orderForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('oName');
+      const email = document.getElementById('oEmail');
+      const phone = document.getElementById('oPhone');
+      const address = document.getElementById('oAddress');
+      const terms = document.getElementById('oTerms');
+      const ok = [
+        validText(name), validEmail(email), validPhone(phone),
+        check(address, address.value.trim().length >= 8),
+        check(terms, terms.checked)
+      ].every(Boolean);
+      if (!ok) {
+        const first = orderForm.querySelector('.invalid');
+        first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => first.focus({ preventScroll: true }), 350);
+        return;
+      }
+
+      const p = currentPackage();
+      const pay = orderForm.querySelector('input[name="payment"]:checked').value;
+      const orderNo = 'MV-2026-' + String(Math.floor(100000 + Math.random() * 900000));
+
+      document.getElementById('mOrderNo').textContent = orderNo;
+      document.getElementById('mName').textContent = name.value.trim().split(/\s+/)[0];
+      document.getElementById('mEmail').textContent = email.value.trim();
+      document.getElementById('mPackage').textContent = p.full;
+      document.getElementById('mAddress').textContent = address.value.trim();
+      document.getElementById('mPayment').textContent = pay === 'ramburs' ? 'Ramburs la curier' : 'Link securizat (card)';
+      document.getElementById('mCode').textContent = codeInput.value.trim().toUpperCase() || '—';
+      document.getElementById('mTotal').textContent = fmt(p.price);
+      document.getElementById('mPayMsg').textContent = pay === 'ramburs'
+        ? 'Plata se face ramburs, la livrare. Vei primi un SMS cu numărul AWB în momentul expedierii din lotul inițial.'
+        : 'În următoarele minute vei primi pe email un link securizat de plată cu cardul. Comanda intră în producție după confirmarea plății.';
+
+      openModal();
+      orderForm.reset();
+      codeInput.value = 'LAUNCH2026';
+      orderForm.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      updateSummary();
+    });
+  })();
+  </script>
+</body>
+</html>
