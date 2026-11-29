@@ -5,6 +5,6 @@
 
 
 # TO DO
-- [ ] modificat date contact + adresa in footer
-- [ ] definitivat paleta de culori
-- [ ] modificat SVG cu stick ul ca arata ca naiba 
+- [x] modificat date contact + adresa in footer
+- [x] definitivat paleta de culori
+- [x] modificat SVG cu stick ul ca arata ca naiba 
